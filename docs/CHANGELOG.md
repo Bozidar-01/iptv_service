@@ -4,6 +4,10 @@ Format: newest first. Each entry: date, short description, files touched. Add ne
 
 ## Unreleased
 
+### 2026-12-17 — Receiver guide: new router address
+- The receiver setup guide now uses the Octagon's new LAN address `192.168.1.222` (after the router change) in the router, `scp` and `ssh` steps, and says to redo the DHCP reservation and the port forward when the router changes. No code changes: the panel and the relay never store the LAN address.
+- Files: `docs/features/receiver.md`.
+
 ### 2026-10-20 — New look (Apple-style), icon-strip menu, error pages
 - **Design overhaul** of every page: system font, grey canvas with white rounded cards, pill buttons, segmented tabs, iOS-style switches, frosted header, Apple system colours in light and dark mode, a light sidebar that follows the theme, softer tables, badges, dialogs and empty states. The page title shows small in the header once it scrolls away.
 - **Dashboard:** today's date, an "Everything is running" pill, stat cards that open their page, channel logos in recent activity, icons and avatars in the side lists, at most 6 sources (with a link to the rest). The reseller dashboard got the same.
