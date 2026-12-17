@@ -34,8 +34,8 @@ TV app ──► router (port 28080 forwarded) ──► relay on the receiver (
 ## Setup
 
 ### 1. Router
-- Give the receiver a fixed address: a DHCP reservation for `192.168.100.40`, or a static IP on the box.
-- Forward **TCP 28080** to `192.168.100.40:28080` (NAT / Port forwarding / Virtual server, on the INTERNET connection). Don't forward 80 or 8001.
+- Give the receiver a fixed address: a DHCP reservation for `192.168.1.222`, or a static IP on the box (then its gateway and DNS must be the router's address, e.g. `192.168.1.1`). The examples here use `192.168.1.222`; use your receiver's own address everywhere it appears. If the router or its address range changes, redo the reservation and the port forward, and change the address in the `scp` / `ssh` commands below. Nothing in the panel or the relay stores the LAN address, and `public_url` and DuckDNS use the public name, so they need no change.
+- Forward **TCP 28080** to `192.168.1.222:28080` (NAT / Port forwarding / Virtual server, on the INTERNET connection). Don't forward 80 or 8001.
 
 ### 2. DuckDNS (your home IP changes)
 Sign in at duckdns.org, add a name (e.g. `nebotv-home`) and copy the token. The relay keeps `nebotv-home.duckdns.org` pointed at your home.
@@ -53,12 +53,12 @@ The first import fails until the relay runs. That's expected; use **Sync** after
 Copy three files to the box with FTP (FileZilla, user `root`) or from a computer with the repo:
 
 ```bash
-scp relay/nebotv-relay.py root@192.168.100.40:/usr/bin/nebotv-relay.py
-scp relay/nebotv-relay.init root@192.168.100.40:/etc/init.d/nebotv-relay
-scp relay/nebotv-relay.conf.example root@192.168.100.40:/etc/nebotv-relay.conf
+scp relay/nebotv-relay.py root@192.168.1.222:/usr/bin/nebotv-relay.py
+scp relay/nebotv-relay.init root@192.168.1.222:/etc/init.d/nebotv-relay
+scp relay/nebotv-relay.conf.example root@192.168.1.222:/etc/nebotv-relay.conf
 ```
 
-Then on the box (`ssh root@192.168.100.40`):
+Then on the box (`ssh root@192.168.1.222`):
 
 ```bash
 chmod +x /usr/bin/nebotv-relay.py /etc/init.d/nebotv-relay
@@ -93,9 +93,9 @@ Never ask OpenWebif for a whole bouquet's guide at once (`/api/epgmulti`): it ig
 Copy the new program and start script over the old ones and restart it (your settings file stays as it is):
 
 ```bash
-scp relay/nebotv-relay.py root@192.168.100.40:/usr/bin/nebotv-relay.py
-scp relay/nebotv-relay.init root@192.168.100.40:/etc/init.d/nebotv-relay
-ssh root@192.168.100.40 'chmod +x /etc/init.d/nebotv-relay; /etc/init.d/nebotv-relay restart && tail -n 3 /tmp/nebotv-relay.log'
+scp relay/nebotv-relay.py root@192.168.1.222:/usr/bin/nebotv-relay.py
+scp relay/nebotv-relay.init root@192.168.1.222:/etc/init.d/nebotv-relay
+ssh root@192.168.1.222 'chmod +x /etc/init.d/nebotv-relay; /etc/init.d/nebotv-relay restart && tail -n 3 /tmp/nebotv-relay.log'
 ```
 
 The log line shows the version (`NeboTV relay 1.5`) and `(one cable: one satellite at a time)` when `single_cable = yes` is set. To use the new setting, add `single_cable = yes` under `[relay]` in `/etc/nebotv-relay.conf` first (see `relay/nebotv-relay.conf.example`).
