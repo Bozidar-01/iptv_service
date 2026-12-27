@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Channel;
 use App\Models\Source;
 use App\Models\StreamAlert;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -18,6 +19,9 @@ use Throwable;
  */
 class ReceiverService
 {
+    /** Checks in a row without an answer before a receiver counts as offline: short drops of a home line aren't news. */
+    public const OFFLINE_AFTER_CHECKS = 3;
+
     /**
      * The URL a player is sent to: the stream URL itself, or a signed relay link.
      */
@@ -63,6 +67,19 @@ class ReceiverService
         }
 
         $was = $source->receiver_online;
+
+        $failures = "receiver-failures:{$source->id}";
+        if ($online) {
+            Cache::forget($failures);
+        } else {
+            Cache::add($failures, 0, now()->addHour());
+            if (Cache::increment($failures) < self::OFFLINE_AFTER_CHECKS && $was === true) {
+                $source->update(['receiver_checked_at' => now()]);
+
+                return false;
+            }
+        }
+
         $source->update(['receiver_online' => $online, 'receiver_checked_at' => now()]);
 
         if ($was !== null && $was !== $online) {
