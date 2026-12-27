@@ -112,12 +112,29 @@ it('checks the relay and alerts when it goes offline and comes back', function (
     $online = false;
     $service->check($source->fresh());
     $service->check($source->fresh());
+    expect(StreamAlert::count())->toBe(0)->and($source->fresh()->receiver_online)->toBeTrue();
+    $service->check($source->fresh());
+    $service->check($source->fresh());
     $online = true;
     $service->check($source->fresh());
 
     expect(StreamAlert::orderBy('id')->pluck('type')->all())->toBe(['receiver_down', 'receiver_up'])
         ->and(StreamAlert::first()->message())->toBe('Receiver Octagon is offline')
         ->and($source->fresh())->receiver_online->toBeTrue()->receiver_checked_at->not->toBeNull();
+});
+
+it('stays quiet about short drops of the receiver', function () {
+    $online = true;
+    Http::fake([RELAY.'/status*' => function () use (&$online) {
+        return $online ? Http::response(['ok' => true]) : Http::response('', 502);
+    }]);
+    $source = receiver();
+
+    foreach ([true, false, false, true, false, false, true] as $online) {
+        app(ReceiverService::class)->check($source->fresh());
+    }
+
+    expect(StreamAlert::count())->toBe(0);
 });
 
 it('alerts when a new receiver is offline on its first check', function () {

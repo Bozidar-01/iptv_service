@@ -4,6 +4,14 @@ Format: newest first. Each entry: date, short description, files touched. Add ne
 
 ## Unreleased
 
+### 2026-12-27 — At most two alert emails a day
+- `iptv:send-alerts` sends at most 2 emails per day. Later alerts are kept and go out together in the next day's first email; the panel still shows them at once. Unsent alerts are now dropped after 2 days instead of 1.
+- Files: `app/Console/Commands/SendAlertsCommand.php`, `tests/Feature/StreamAlertTest.php`, `docs/features/alerts.md`.
+
+### 2026-12-27 — Fewer "receiver is offline" emails
+- A satellite receiver that was online is reported offline only after 3 checks in a row fail (10 to 15 minutes), not after one. Short drops no longer send an offline and a back-online email.
+- Files: `app/Services/ReceiverService.php`, `tests/Feature/ReceiverTest.php`, `docs/features/{receiver,alerts}.md`.
+
 ### 2026-12-17 — Receiver guide: new router address
 - The receiver setup guide now uses the Octagon's new LAN address `192.168.1.222` (after the router change) in the router, `scp` and `ssh` steps, and says to redo the DHCP reservation and the port forward when the router changes. No code changes: the panel and the relay never store the LAN address.
 - Files: `docs/features/receiver.md`.

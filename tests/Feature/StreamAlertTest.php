@@ -96,15 +96,34 @@ describe('email', function () {
         expect(StreamAlert::whereNull('mailed_at')->count())->toBe(0);
     });
 
-    it('skips alerts older than a day', function () {
+    it('skips alerts older than two days', function () {
         config(['iptv.alert_mail_to' => ['me@example.com']]);
         $old = StreamAlert::create(['type' => 'down', 'name' => 'Old']);
-        $old->forceFill(['created_at' => now()->subDays(2)])->save();
+        $old->forceFill(['created_at' => now()->subDays(3)])->save();
 
         $this->artisan('iptv:send-alerts')->assertSuccessful();
 
         Mail::assertNothingSent();
         expect($old->fresh()->mailed_at)->not->toBeNull();
+    });
+
+    it('sends at most two emails a day and keeps the rest for the next day', function () {
+        config(['iptv.alert_mail_to' => ['me@example.com']]);
+        $this->travelTo(now()->startOfDay()->addHours(9));
+
+        foreach (['First', 'Second', 'Third'] as $name) {
+            StreamAlert::create(['type' => 'down', 'name' => $name]);
+            $this->artisan('iptv:send-alerts')->assertSuccessful();
+        }
+
+        Mail::assertSentCount(2);
+        expect(StreamAlert::whereNull('mailed_at')->pluck('name')->all())->toBe(['Third']);
+
+        $this->travelTo(now()->addDay()->startOfDay());
+        $this->artisan('iptv:send-alerts')->assertSuccessful();
+
+        Mail::assertSentCount(3);
+        expect(StreamAlert::whereNull('mailed_at')->count())->toBe(0);
     });
 
     it('sends nothing without a recipient', function () {
